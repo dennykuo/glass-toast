@@ -19,7 +19,7 @@
 ## 安裝
 
 ```bash
-npm install @dennykuo/glass-toast@0.1.3
+npm install @dennykuo/glass-toast@0.2.0
 ```
 
 ## 快速開始
@@ -45,22 +45,24 @@ success('儲存成功');                 // 首次使用時自動注入樣式
 show('自訂', { type: 'warning', duration: 8000 });
 ```
 
-搭配顯式樣式（正規做法，CSP / SSR 友善）：
+### 3. 自行載入樣式：`/core`（CSP / SSR 建議做法）
 
 ```js
 import '@dennykuo/glass-toast/style.css';
-import { register, success } from '@dennykuo/glass-toast';
+import { register, success } from '@dennykuo/glass-toast/core';
 
-register({ global: false, injectStyles: false }); // 停用自動注入
-success('儲存成功');
+register({ global: false, closeLabel: '關閉通知' }); // 可省略，選項與主入口相同
+success('儲存成功');                                // 從不注入樣式
 ```
 
-### 3. `<script>` 直接引入（UMD，全域 `GlassToast`）
+`/core` 的 API 與主入口相同，只少了 `ensureStyles`。它從不注入樣式，bundle 裡也沒有內嵌的 CSS 字串，你自己載入的樣式表（如上的 import、`<link>` 或 CSS `@import`）就是唯一一份。`register({ injectStyles })` 照收但不起作用。主入口搭配 `register({ injectStyles: false })` 仍然可用，只是會多打包約 6 kB（gzip 後 1.8 kB）用不到的 CSS。
+
+### 4. `<script>` 直接引入（UMD，全域 `GlassToast`）
 
 ```html
-<script src="https://unpkg.com/@dennykuo/glass-toast@0.1.3"></script>
+<script src="https://unpkg.com/@dennykuo/glass-toast@0.2.0"></script>
 <!-- 也可以改用 jsDelivr
-<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.1.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.2.0"></script>
 -->
 <script>
   GlassToast.register(); // 掛 window.toast + 注入樣式
@@ -114,13 +116,13 @@ resume();                       // SPA 不重載時手動解鎖
 | option | 預設 | 說明 |
 |---|---|---|
 | `global` | `true` | 掛 `target.toast` |
-| `injectStyles` | `true` | `false` 時全面停用自動樣式注入 |
+| `injectStyles` | `true` | `false` 時全面停用自動樣式注入。`/core` 從不注入，此選項不起作用 |
 | `target` | `window` | 全域掛載目標 |
 | `closeLabel` | `'Close'` | 關閉按鈕的 `aria-label`；非英語介面請換成在地語言，例如 `register({ closeLabel: '關閉通知' })` |
 
 ### `ensureStyles()`
 
-冪等注入樣式（`show()` 每次都會 cheap re-check，SPA 換頁把 `<head>` 注入的樣式拔掉也會自我修復）。SSR（無 `document`）為 no-op。
+冪等注入樣式（`show()` 每次都會 cheap re-check，SPA 換頁把 `<head>` 注入的樣式拔掉也會自我修復）。SSR（無 `document`）為 no-op。`/core` 不提供此函式。
 
 ## 樣式客製（CSS 變數）
 
@@ -162,8 +164,8 @@ dark 覆寫全部走 `:where()` 壓成與 base 相同的 specificity，你的覆
 
 若通知是取得重要訊息或執行操作的唯一方式，請使用 `persistent: true`，或另外提供可在通知關閉後使用的管道。參考 [WCAG 2.2.1 計時可調整](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html)。
 
-- 嚴格 CSP（禁 inline `<style>`）：改顯式 `import '@dennykuo/glass-toast/style.css'` + `register({ injectStyles: false })`
-- 已自行載入 style.css 且想避免重複注入：在你的 `<link>` / `<style>` 加 `data-glass-toast` 屬性即可被偵測跳過
+- 嚴格 CSP（禁 inline `<style>`）：自行載入 `'@dennykuo/glass-toast/style.css'`，並改從 `'@dennykuo/glass-toast/core'` import；`/core` 不會插入 inline `<style>`
+- 已自行載入 style.css：改用 `/core`，bundle 只會有你載入的那一份。若仍使用主入口，在你的 `<link>` / `<style>` 加 `data-glass-toast` 屬性即可被偵測跳過注入
 - SSR：沒有 DOM 時，`show()` 回傳空的關閉函式。要顯示通知請在瀏覽器呼叫。
 
 使用原生 modal 時，可傳入已開啟的 `dialog`，讓通知和按鈕留在對話框內。傳入尚未開啟或已從頁面移除的對話框時，不會顯示通知。
@@ -184,10 +186,10 @@ error('上傳失敗', { dialog, persistent: true });
 npm ci --ignore-scripts # 依 lockfile 安裝，不執行依賴的生命週期腳本
 npx playwright install chromium firefox webkit # 首次安裝瀏覽器
 npm run dev         # 文件站：/ 文件、/demo.html 互動 playground
-npm test            # vitest + jsdom（含文件覆蓋率守門）
+npm test            # vitest + jsdom（含文件覆蓋率與 bundle 守門）
 npm run test:browser # Chromium、Firefox、WebKit，涵蓋桌機與手機寬度
 npm run lint        # ESLint，含文件站腳本
-npm run build       # dist/：ESM + UMD + CSS + .d.ts / .d.cts
+npm run build       # dist/：ESM + UMD + /core 的 CommonJS + CSS + .d.ts / .d.cts
 npm run check:package  # 檢查 tarball 並用乾淨安裝驗證 README 範例型別
 npm run build:docs  # dist-docs/：文件站靜態檔（相對路徑，可直接部署到 GitHub Pages）
 ```

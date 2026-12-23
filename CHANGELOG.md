@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-12-24)
+
+### Added
+
+- New `@dennykuo/glass-toast/core` entry for projects that load `style.css` themselves. It has the same API as the main entry, minus `ensureStyles`. It never injects styles, and neither `core.js` nor any chunk it imports contains the inline CSS string, so the bundle ships only your copy of the stylesheet. `register({ injectStyles })` is accepted and ignored. Both `import` and `require` are supported, with `.d.ts` / `.d.cts` types.
+
+### Changed
+
+- Strict CSP and self-loaded stylesheet setups now recommend `/core` instead of `register({ injectStyles: false })` on the main entry. That setup still works.
+- Runtime style injection moved into its own module. The main entry, `/auto`, UMD and CDN builds behave as before and still inject styles by default.
+
 ## 0.1.3 (2026-11-16)
 
 ### Fixed

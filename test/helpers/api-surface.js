@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // 不用 new URL(`…${path}`, import.meta.url)：Vite 會把這個寫法當成資產引用改寫掉
-export const read = (path) => readFileSync(resolve(import.meta.dirname, '..', '..', path), 'utf8');
+export const ROOT = resolve(import.meta.dirname, '..', '..');
+export const read = (path) => readFileSync(resolve(ROOT, path), 'utf8');
 
 const toastSrc = read('src/toast.js');
 const cssSrc = read('src/styles.css');

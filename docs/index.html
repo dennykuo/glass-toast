@@ -218,13 +218,14 @@
 
           <section class="doc" id="usage">
             <h3>載入方式</h3>
-            <p>三種入口差在「要不要掛 <code>window.toast</code>」與「什麼時候注入樣式」，挑一種就好：</p>
+            <p>四種入口差在「要不要掛 <code>window.toast</code>」與「什麼時候注入樣式」，挑一種就好：</p>
             <div class="table">
               <table>
                 <thead><tr><th>入口</th><th><code>window.toast</code></th><th>注入樣式</th><th>適合</th></tr></thead>
                 <tbody>
                   <tr><td><code>/auto</code></td><td>會掛</td><td>import 時</td><td>想在任何地方直接呼叫 <code>toast.success()</code></td></tr>
                   <tr><td>具名 import</td><td>不掛</td><td>第一次 <code>show()</code> 時</td><td>模組化專案，要 tree-shake</td></tr>
+                  <tr><td><code>/core</code></td><td>不掛</td><td>從不注入</td><td>自行載入 <code>style.css</code>、嚴格 CSP</td></tr>
                   <tr><td><code>&lt;script&gt;</code>（UMD）</td><td><code>register()</code> 後掛</td><td><code>register()</code> 時</td><td>沒有建置工具的頁面</td></tr>
                 </tbody>
               </table>
@@ -242,6 +243,14 @@ toast.error('連線失敗', { position: 'bottom-center' });</code></pre>
 
 success('儲存成功'); // 第一次呼叫時自動注入樣式
 show('自訂', { type: 'warning', duration: 8000 });</code></pre>
+
+            <h4>自行載入樣式（<code>/core</code>）</h4>
+            <pre class="code" data-lang="js"><code>import '%PKG_NAME%/style.css';
+import { register, success } from '%PKG_NAME%/core';
+
+register({ global: false, closeLabel: '關閉通知' }); // 可省略，選項與主入口相同
+success('儲存成功'); // 從不注入樣式</code></pre>
+            <p><code>/core</code> 的 API 與具名 import 相同，只少了 <code>ensureStyles()</code>。它從不注入樣式，打包結果也不含內嵌的 CSS 字串，樣式只有你自己載入的那一份；用 <code>&lt;link&gt;</code> 或在自己的 CSS 寫 <code>@import '%PKG_NAME%/style.css'</code> 也可以。</p>
 
             <h4><code>&lt;script&gt;</code> 引入（UMD，全域 <code>GlassToast</code>）</h4>
             <pre class="code" data-lang="html"><code>&lt;script src="https://unpkg.com/%PKG_SPEC%"&gt;&lt;/script&gt;
@@ -415,7 +424,7 @@ resume();</code></pre>
                     <td><code>injectStyles</code></td>
                     <td><code>boolean</code></td>
                     <td><code>true</code></td>
-                    <td><code>false</code> 時全面停用自動注入，之後的 <code>show()</code> 也不會補注入；搭配自行載入 <code>style.css</code>，見<a href="#csp">嚴格 CSP</a></td>
+                    <td><code>false</code> 時全面停用自動注入，之後的 <code>show()</code> 也不會補注入。<code>/core</code> 從不注入，照收此選項但不起作用；自行載入 <code>style.css</code> 時建議直接改用 <code>/core</code>，見<a href="#csp">嚴格 CSP</a></td>
                   </tr>
                   <tr data-doc="register:target">
                     <td><code>target</code></td>
@@ -448,6 +457,7 @@ toast.info('哈囉');</code></pre>
               <li>頁面上已有帶 <code>data-glass-toast</code> 屬性的 <code>&lt;style&gt;</code> 或 <code>&lt;link&gt;</code> 時直接跳過。</li>
               <li>沒有 <code>document</code>（SSR）時什麼都不做。</li>
               <li>通常不需要手動呼叫：自動注入開啟時，每次 <code>show()</code> 都會順手檢查一次。用 <code>register({ injectStyles: false })</code> 關掉自動注入後，想自己決定注入時機才需要它。</li>
+              <li><code>/core</code> 不提供此函式，它的打包結果不含樣式。</li>
             </ul>
           </section>
         </section>
@@ -670,13 +680,13 @@ document.addEventListener('astro:before-swap', () =&gt; dismissAll());</code></p
 
           <section class="doc" id="csp" data-toc="嚴格 CSP">
             <h3>嚴格 CSP</h3>
-            <p>自動注入會插入一段 inline <code>&lt;style&gt;</code>，<code>style-src</code> 不允許 <code>'unsafe-inline'</code> 時會被擋下。改成自行載入樣式檔，並關掉自動注入：</p>
+            <p>自動注入會插入一段 inline <code>&lt;style&gt;</code>，<code>style-src</code> 不允許 <code>'unsafe-inline'</code> 時會被擋下。改成自行載入樣式檔，並從 <code>/core</code> 匯入：</p>
             <pre class="code" data-lang="js"><code>import '%PKG_NAME%/style.css';
-import { register, success } from '%PKG_NAME%';
+import { success } from '%PKG_NAME%/core';
 
-register({ global: false, injectStyles: false });
 success('儲存成功');</code></pre>
-            <p>如果樣式是用自己的 <code>&lt;link&gt;</code> 或 <code>&lt;style&gt;</code> 載入，加上 <code>data-glass-toast</code> 屬性，自動注入就會偵測到並跳過：</p>
+            <p><code>/core</code> 從不插入 inline <code>&lt;style&gt;</code>，打包結果也不含內嵌 CSS。主入口搭配 <code>register({ injectStyles: false })</code> 一樣不會注入，但用不到的 CSS 字串仍會打包進去。</p>
+            <p>留在主入口、樣式又是用自己的 <code>&lt;link&gt;</code> 或 <code>&lt;style&gt;</code> 載入時，加上 <code>data-glass-toast</code> 屬性，自動注入就會偵測到並跳過：</p>
             <pre class="code" data-lang="html"><code>&lt;link rel="stylesheet" href="/vendor/glass-toast.css" data-glass-toast&gt;</code></pre>
           </section>
 

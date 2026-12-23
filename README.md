@@ -19,7 +19,7 @@ Glassmorphism toast notifications — vanilla JS, zero runtime dependencies, no 
 ## Install
 
 ```bash
-npm install @dennykuo/glass-toast@0.1.3
+npm install @dennykuo/glass-toast@0.2.0
 ```
 
 ## Quick start
@@ -45,22 +45,24 @@ success('Saved');                   // styles are injected on first use
 show('Custom', { type: 'warning', duration: 8000 });
 ```
 
-With an explicit stylesheet (recommended for CSP / SSR):
+### 3. Your own stylesheet: `/core` (recommended for CSP / SSR)
 
 ```js
 import '@dennykuo/glass-toast/style.css';
-import { register, success } from '@dennykuo/glass-toast';
+import { register, success } from '@dennykuo/glass-toast/core';
 
-register({ global: false, injectStyles: false }); // turn off auto-injection
-success('Saved');
+register({ global: false, closeLabel: 'Dismiss' }); // optional, same options as the main entry
+success('Saved');                                   // never injects styles
 ```
 
-### 3. `<script>` tag (UMD, global `GlassToast`)
+`/core` has the same API as the main entry, minus `ensureStyles`. It never injects styles, and its bundle does not contain the inline CSS string, so the stylesheet you load yourself (an import as above, a `<link>`, or a CSS `@import`) is the only copy you ship. `register({ injectStyles })` is accepted and ignored. The main entry with `register({ injectStyles: false })` still works, but bundles about 6 kB of CSS (1.8 kB gzipped) it never uses.
+
+### 4. `<script>` tag (UMD, global `GlassToast`)
 
 ```html
-<script src="https://unpkg.com/@dennykuo/glass-toast@0.1.3"></script>
+<script src="https://unpkg.com/@dennykuo/glass-toast@0.2.0"></script>
 <!-- Or use jsDelivr
-<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.1.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.2.0"></script>
 -->
 <script>
   GlassToast.register(); // sets window.toast and injects styles
@@ -114,13 +116,13 @@ Sets up the global and injects styles (the `/auto` entry is the same as calling 
 | option | default | description |
 |---|---|---|
 | `global` | `true` | Assign the API to `target.toast` |
-| `injectStyles` | `true` | `false` turns off automatic style injection entirely |
+| `injectStyles` | `true` | `false` turns off automatic style injection entirely. Ignored by `/core`, which never injects. |
 | `target` | `window` | Object that receives the global |
 | `closeLabel` | `'Close'` | The close button's `aria-label`; set it to your UI language, e.g. `register({ closeLabel: 'Schließen' })` |
 
 ### `ensureStyles()`
 
-Injects the styles idempotently. `show()` does a cheap re-check every time, so it also recovers if an SPA navigation removes the injected `<style>` from `<head>`. No-op during SSR (no `document`).
+Injects the styles idempotently. `show()` does a cheap re-check every time, so it also recovers if an SPA navigation removes the injected `<style>` from `<head>`. No-op during SSR (no `document`). Not exported from `/core`.
 
 ## Theming (CSS variables)
 
@@ -162,8 +164,8 @@ All dark overrides use `:where()` to keep the same specificity as the base rules
 
 Use `persistent: true` for important messages or actions available only in the toast, or provide another way to access them after it closes. See [WCAG 2.2.1 Timing Adjustable](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html).
 
-- Strict CSP (no inline `<style>`): import `'@dennykuo/glass-toast/style.css'` explicitly and call `register({ injectStyles: false })`
-- Already loading the stylesheet yourself and want to avoid a duplicate: add a `data-glass-toast` attribute to your `<link>` / `<style>` and auto-injection will detect it and skip
+- Strict CSP (no inline `<style>`): load `'@dennykuo/glass-toast/style.css'` yourself and import from `'@dennykuo/glass-toast/core'`, which never injects an inline `<style>`
+- Already loading the stylesheet yourself: use `/core` so the bundle carries only that copy. If you stay on the main entry, add a `data-glass-toast` attribute to your `<link>` / `<style>` and auto-injection will detect it and skip
 - SSR: `show()` returns a no-op dismiss function when no DOM is available. Call it on the client to display a toast.
 
 Pass the open `dialog` element to keep the toast and its controls inside a native modal. An unopened or detached dialog produces no toast.
@@ -184,10 +186,10 @@ Use Node 24 (`nvm use`; CI reads `.nvmrc`). Node 22.13+ is also supported on the
 npm ci --ignore-scripts # install from the lockfile without dependency lifecycle scripts
 npx playwright install chromium firefox webkit # one-time browser setup
 npm run dev            # docs site: / docs, /demo.html interactive playground
-npm test               # vitest + jsdom (includes documentation coverage guards)
+npm test               # vitest + jsdom (includes documentation coverage and bundle guards)
 npm run test:browser   # Chromium, Firefox, and WebKit at desktop and mobile widths
 npm run lint           # ESLint, including docs scripts
-npm run build          # dist/: ESM + UMD + CSS + .d.ts / .d.cts
+npm run build          # dist/: ESM + UMD + CommonJS for /core + CSS + .d.ts / .d.cts
 npm run check:package  # lint the tarball and type-check the README examples against it
 npm run build:docs     # dist-docs/: static docs site (relative paths, ready for GitHub Pages)
 ```

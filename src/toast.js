@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // glass-toast 核心 — 純 JS 生成，惰性容器，零相依
+// 本檔不碰 CSS：/core 直接 re-export 這裡，主入口（index.js）再補上樣式注入
 // ---------------------------------------------------------------------------
 
 import { ICONS } from './icons.js';
-import cssText from './styles.css?inline';
 
 /**
  * @typedef {'success' | 'error' | 'warning' | 'info'} ToastType
@@ -68,26 +68,32 @@ const POSITION_CLASS = {
 // CSS 變數讀不到時退這份字面值，避免動畫期間丟失原陰影
 const TOAST_BASE_SHADOW = '0 4px 24px -4px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)';
 
-// --- 樣式注入 ---
-
-let autoInjectStyles = true;
 let closeLabel = DEFAULT_CLOSE_LABEL;
 
-/**
- * 確保套件樣式已載入（冪等；SSR 無 document 時 no-op）。
- * 顯式 import style.css 的專案可在自己的 <link> / <style> 加 data-glass-toast
- * 屬性讓本函式跳過注入，或呼叫 register({ injectStyles: false }) 全面停用。
- */
-export function ensureStyles() {
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('style[data-glass-toast], link[data-glass-toast]')) return;
+// --- Render hook ---
+// show() 通過前置檢查、建立 DOM 之前呼叫；主入口在這裡注入樣式。
+// 只在 withRenderHook 包住的同步呼叫期間有值，所以 /core 的呼叫永遠拿不到，
+// 同頁混用兩個入口也互不影響（快捷方法經由 show() 一樣吃得到）。
 
-  const style = document.createElement('style');
-  style.setAttribute('data-glass-toast', '');
-  style.textContent = cssText;
-  // prepend 讓消費端 stylesheet（含 --gt-* 變數覆蓋）排在本套件之後而勝出；
-  // 注入 <head> 而非 <body>，避開 Astro ViewTransitions 等 SPA 的 body swap
-  document.head.prepend(style);
+let renderHook;
+
+/**
+ * 包出一個「呼叫期間帶著 hook」的版本，參數與回傳值原樣轉交。
+ * @template {(...args: any[]) => any} F
+ * @param {() => void} hook
+ * @param {F} fn
+ * @returns {F}
+ */
+export function withRenderHook(hook, fn) {
+  return /** @type {F} */ ((...args) => {
+    const previous = renderHook;
+    renderHook = hook;
+    try {
+      return fn(...args);
+    } finally {
+      renderHook = previous;
+    }
+  });
 }
 
 // --- Media query 偵測 ---
@@ -378,7 +384,7 @@ export function show(message, options = {}) {
   // 有 action 需使用者操作、或 duration ≤ 0（語意：不自動消失）→ 視為 persistent
   if ((action && action.label && !durationGiven) || duration <= 0) persistent = true;
 
-  if (autoInjectStyles) ensureStyles(); // SPA swap 可能拔掉注入的 <style>，每次 cheap re-check
+  renderHook?.(); // SPA swap 可能拔掉注入的 <style>，每次 cheap re-check
 
   const scope = getScope(dialog ?? document.body);
   const container = getContainer(scope, position);
@@ -600,24 +606,33 @@ const api = { show, success, error, warning, info, dismissAll, resume };
 // --- 掛載（opt-in） ---
 
 /**
- * 掛載全域 toast + 注入樣式。import '@dennykuo/glass-toast/auto' 等價
- * register() 預設值；只 import 具名 API 的專案不需要呼叫。
+ * 套用 register() 的共用選項並掛上指定的 API 物件；兩個入口的 register() 都走這裡。
+ * @param {{ global?: boolean, target?: Object, closeLabel?: string }} options
+ * @param {ToastApi} entryApi
+ * @returns {ToastApi}
+ */
+export function mount({ global = true, target, closeLabel: label }, entryApi) {
+  closeLabel = typeof label === 'string' && label.trim() ? label : DEFAULT_CLOSE_LABEL;
+  if (typeof document !== 'undefined' && document.body) ensureAnnouncers(getScope(document.body));
+  if (global) {
+    const t = target ?? (typeof window !== 'undefined' ? window : undefined);
+    if (t) t.toast = entryApi;
+  }
+  return entryApi;
+}
+
+/**
+ * 掛載全域 toast 並設定全域選項；主入口另會注入樣式，/core 不會。
+ * import '@dennykuo/glass-toast/auto' 等價 register() 預設值；只 import 具名 API 的專案不需要呼叫。
  * @param {Object} [options]
  * @param {boolean} [options.global=true] 是否掛 target.toast
- * @param {boolean} [options.injectStyles=true] false 時全面停用自動樣式注入（CSP / 顯式 import style.css 場景）
+ * @param {boolean} [options.injectStyles=true] false 時全面停用自動樣式注入（CSP / 顯式 import style.css 場景）；
+ *   /core 從不注入樣式，接受此選項但不起作用
  * @param {Object} [options.target=window] 全域掛載目標
  * @param {string} [options.closeLabel='Close'] 關閉按鈕的 aria-label，套用到之後顯示的 toast；
  *   空字串或非字串時退回預設，避免產生沒有名稱的按鈕
  * @returns {ToastApi}
  */
-export function register({ global = true, injectStyles = true, target, closeLabel: label } = {}) {
-  autoInjectStyles = injectStyles;
-  closeLabel = typeof label === 'string' && label.trim() ? label : DEFAULT_CLOSE_LABEL;
-  if (injectStyles) ensureStyles();
-  if (typeof document !== 'undefined' && document.body) ensureAnnouncers(getScope(document.body));
-  if (global) {
-    const t = target ?? (typeof window !== 'undefined' ? window : undefined);
-    if (t) t.toast = api;
-  }
-  return api;
+export function register(options = {}) {
+  return mount(options, api);
 }

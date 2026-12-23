@@ -13,6 +13,16 @@
 - `0.1.1` 的發布提交 `326f319` 已推送至遠端 `develop` 和 `main`。[當時的 main 手動 CI](https://github.com/dennykuo/glass-toast/actions/runs/43611100071) 完成該版的 Pages 部署。
 - [GitHub Pages 文件站](https://dennykuo.github.io/glass-toast/) 已上線，發布來源為 GitHub Actions。
 
+## 0.2.0 `/core` 入口
+
+- [x] 新增 `@dennykuo/glass-toast/core`：API 同主入口（少 `ensureStyles`），從不注入樣式，
+  `core.js` 與它 import 的 chunk 都不含內嵌 CSS 字串；`register({ injectStyles })` 照收不起作用。
+  ESM、CommonJS（`dist/core.cjs`）與 `.d.ts`／`.d.cts` 齊備。
+- [x] `test/bundle.test.js` 以根目錄 vite 設定在記憶體 build，沿 `exports` 走完 `/core` 的 import／require 圖，
+  主入口與 `/auto` 為正向對照；`test/core.test.js` 涵蓋不注入、共用狀態與混用。
+- [x] 兩份 README、文件站的載入方式與嚴格 CSP 段落改推薦 `/core` 搭配 `style.css`。
+- [ ] 發布 `0.2.0`（commit、tag、`npm publish` 由維護者決定），之後消費端改用 `/core`。
+
 ## 0.1.2 改善項目
 
 - [x] 防止重試重複觸發。等待非同步操作完成，失敗時保留通知及重試按鈕。

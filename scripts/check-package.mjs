@@ -32,7 +32,10 @@ try {
     import assert from 'node:assert/strict';
     import { createRequire } from 'node:module';
     const require = createRequire(import.meta.url);
-    for (const api of [await import('${pkg.name}'), require('${pkg.name}'), await import('${pkg.name}/auto')]) {
+    for (const api of [
+      await import('${pkg.name}'), require('${pkg.name}'), await import('${pkg.name}/auto'),
+      await import('${pkg.name}/core'), require('${pkg.name}/core'),
+    ]) {
       assert.doesNotThrow(() => api.show('Server message')());
     }
   `], { cwd: fixture, stdio: 'inherit' });
@@ -49,8 +52,13 @@ try {
   writeFileSync(join(fixture, 'consumer.cts'), [
     `import toast = require('${pkg.name}');`,
     `import auto = require('${pkg.name}/auto');`,
+    `import core = require('${pkg.name}/core');`,
     "const dismiss: () => void = toast.show('Saved', { type: 'success' });",
     "auto.register({ closeLabel: 'Dismiss notification' });",
+    "core.register({ global: false, injectStyles: false, closeLabel: 'Dismiss notification' });",
+    '// /core keeps the same signatures as the main entry.',
+    'core satisfies Omit<typeof toast, "ensureStyles">;',
+    'toast satisfies typeof core;',
     "toast.error('Retry', { dialog: document.createElement('dialog'),",
     "  action: { label: 'Retry', onClick: async () => 'done' } });",
     'dismiss();',
