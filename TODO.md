@@ -24,7 +24,11 @@
 - [x] 2026-12-24 `npm audit fix`（未用 `--force`）清除 5 項開發依賴通報（2 critical、1 high、1 moderate、1 low）：
   Vite 8.3.5 → 8.4.5、Rolldown 1.2.16 → 1.5.1、cross-spawn 7.1.2、parse5 8.1.1、minimatch 11.0.22、semver 7.8.6。
   `package.json` 的版本範圍未變，套件執行期仍無第三方依賴；更新後單元、跨瀏覽器、封裝檢查與文件站建置全數通過。
-- [ ] 發布 `0.2.0`（commit、tag、`npm publish` 由維護者決定），之後消費端改用 `/core`。
+- [x] 2026-12-24 發布 [npm `0.2.0`](https://www.npmjs.com/package/@dennykuo/glass-toast/v/0.2.0)（latest），
+  發布提交 `097e164` 已推送至 `develop` 和 `main`，並建立 `v0.2.0` tag 與 [GitHub Release](https://github.com/dennykuo/glass-toast/releases/tag/v0.2.0)。
+  [main 手動 CI](https://github.com/dennykuo/glass-toast/actions/runs/51395320066) 通過檢查、部署與上線驗證：
+  文件站顯示 `v0.2.0`，UNPKG 與 jsDelivr 的預設網址可載入並顯示通知，Demo 重試正常。
+- [ ] 消費端（tainanshopping）改從 `@dennykuo/glass-toast/core` import，bundle 預算調回 90 kB。
 
 ## 0.1.2 改善項目
 
