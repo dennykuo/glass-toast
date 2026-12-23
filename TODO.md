@@ -21,6 +21,9 @@
 - [x] `test/bundle.test.js` 以根目錄 vite 設定在記憶體 build，沿 `exports` 走完 `/core` 的 import／require 圖，
   主入口與 `/auto` 為正向對照；`test/core.test.js` 涵蓋不注入、共用狀態與混用。
 - [x] 兩份 README、文件站的載入方式與嚴格 CSP 段落改推薦 `/core` 搭配 `style.css`。
+- [x] 2026-12-24 `npm audit fix`（未用 `--force`）清除 5 項開發依賴通報（2 critical、1 high、1 moderate、1 low）：
+  Vite 8.3.5 → 8.4.5、Rolldown 1.2.16 → 1.5.1、cross-spawn 7.1.2、parse5 8.1.1、minimatch 11.0.22、semver 7.8.6。
+  `package.json` 的版本範圍未變，套件執行期仍無第三方依賴；更新後單元、跨瀏覽器、封裝檢查與文件站建置全數通過。
 - [ ] 發布 `0.2.0`（commit、tag、`npm publish` 由維護者決定），之後消費端改用 `/core`。
 
 ## 0.1.2 改善項目

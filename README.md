@@ -214,7 +214,7 @@ Pages sit flat in the `docs/` root, so links inside partials always use `./`. Th
 
 CI checks pushes to `main` and `develop`, plus pull requests. On `main`, CI installs the exact public npm version into a fresh project before deploying the docs. If deployment is skipped because the version is unpublished, run **CI** on `main` after publishing. After deployment, CI opens the live docs and verifies the version, CDN scripts, and the demo retry action. CI also checks the version in both READMEs.
 
-ESLint 10.15.0 requires a patched `minimatch` release directly. The lockfile resolves 11.0.8,
+ESLint 10.15.0 requires a patched `minimatch` release directly. The lockfile resolves 11.0.22,
 so the temporary override for [GHSA-g3hv-75wg-m249](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249) has been removed.
 
 Documentation coverage is guarded by tests that scan the source for the public API, the `show()` / `register()` options, and every `--gt-*` variable:
