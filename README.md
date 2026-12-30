@@ -19,7 +19,7 @@ Glassmorphism toast notifications — vanilla JS, zero runtime dependencies, no 
 ## Install
 
 ```bash
-npm install @dennykuo/glass-toast@0.2.0
+npm install @dennykuo/glass-toast@0.2.1
 ```
 
 ## Quick start
@@ -60,9 +60,9 @@ success('Saved');                                   // never injects styles
 ### 4. `<script>` tag (UMD, global `GlassToast`)
 
 ```html
-<script src="https://unpkg.com/@dennykuo/glass-toast@0.2.0"></script>
+<script src="https://unpkg.com/@dennykuo/glass-toast@0.2.1"></script>
 <!-- Or use jsDelivr
-<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@dennykuo/glass-toast@0.2.1"></script>
 -->
 <script>
   GlassToast.register(); // sets window.toast and injects styles

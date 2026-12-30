@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-31)
 
 ### Changed
 
@@ -8,7 +8,8 @@
 
 ### Fixed
 
-- The entrance glow and shell shadow fade out naturally instead of being cut off in a box around the toast. The stack now clips only when it overflows and needs to scroll.
+- The entrance glow and shadow are no longer cut off in a box around the toast. The stack now clips only when it overflows and needs to scroll.
+- A bottom-center toast no longer makes a stack that fits on screen scrollable, which could block clicks on the page around it.
 
 ## 0.2.0 (2026-12-24)
 
