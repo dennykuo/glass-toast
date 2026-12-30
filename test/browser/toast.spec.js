@@ -201,6 +201,33 @@ test('非同步重試等待結果，失敗可再試且不產生未處理的例�
   expect(errors).toEqual([]);
 });
 
+for (const position of ['top-right', 'bottom-right', 'bottom-center']) {
+  test(`${position} 未溢位時不裁切光暈，溢位時才可捲動`, async ({ page }) => {
+    await load(page, 'light');
+    const notify = (count) => page.evaluate(({ position, count }) => {
+      for (let i = 0; i < count; i++) {
+        window.GlassToast.success('已儲存', { position, persistent: true });
+      }
+      return getComputedStyle(document.querySelector('[data-toast-container]')).overflow;
+    }, { position, count });
+    const stack = page.locator(`[data-toast-container="${position}"]`);
+
+    // 同步讀值：光暈與進場同時播放，位移還沒結束時就不能裁切。
+    expect(await notify(1)).toBe('visible');
+    await expect(stack.locator('.glass-toast')).toHaveCSS('opacity', '1');
+    await expect(stack).toHaveCSS('overflow', 'visible');
+    await expect(stack).toHaveCSS('pointer-events', 'none');
+
+    await page.setViewportSize({ width: 390, height: 160 });
+    await notify(3);
+    await expect(stack).toHaveCSS('overflow', 'auto');
+    await expect(stack).toHaveCSS('pointer-events', 'auto');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(stack).toHaveCSS('overflow', 'visible');
+  });
+}
+
 test('短螢幕的置底堆疊讓最新通知可操作，較早通知仍能捲動及用鍵盤關閉', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, 'light');

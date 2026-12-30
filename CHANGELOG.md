@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The entrance glow is softer, more transparent, and slightly smaller.
+
+### Fixed
+
+- The entrance glow and shell shadow fade out naturally instead of being cut off in a box around the toast. The stack now clips only when it overflows and needs to scroll.
+
 ## 0.2.0 (2026-12-24)
 
 ### Added

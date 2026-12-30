@@ -173,7 +173,13 @@ let suppressed = false;
 
 function updateStackScroll(container) {
   // 有溢位時，滾輪或觸控在通知間的留白也能捲動整個堆疊。
-  container.toggleAttribute('data-scrollable', container.scrollHeight > container.clientHeight);
+  // 用 offset 而非 scrollHeight：後者會計入進場位移，把沒溢位的堆疊誤判成可捲動。
+  const last = container.lastElementChild;
+  const contentHeight = last
+    ? last.offsetTop + last.offsetHeight + parseFloat(getComputedStyle(container).paddingBottom)
+    : 0;
+  // offset 會四捨五入，留 1px 容差避免小數高度誤判。
+  container.toggleAttribute('data-scrollable', contentHeight - container.clientHeight > 1);
 }
 
 function removeContainer(container) {
@@ -305,11 +311,12 @@ function playGlowRing(el, type) {
 
   // 用 blur radius 讓邊界羽化，spread 較小避免硬邊；起點亮終點淡
   // 中段 offset 0.35 維持近似亮度，營造「保留」感後再淡出
+  // 範圍不宜再放大：堆疊需要捲動時，容器會在 1rem 內距處裁切而露出切邊
   return el.animate(
     [
-      { boxShadow: `0 0 18px 6px rgba(${ringRgb}, 0.75), ${baseShadow}`, offset: 0 },
-      { boxShadow: `0 0 22px 8px rgba(${ringRgb}, 0.7), ${baseShadow}`,  offset: 0.35 },
-      { boxShadow: `0 0 56px 26px rgba(${ringRgb}, 0), ${baseShadow}`,   offset: 1 },
+      { boxShadow: `0 0 16px 5px rgba(${ringRgb}, 0.5), ${baseShadow}`, offset: 0 },
+      { boxShadow: `0 0 20px 6px rgba(${ringRgb}, 0.42), ${baseShadow}`, offset: 0.35 },
+      { boxShadow: `0 0 32px 12px rgba(${ringRgb}, 0), ${baseShadow}`, offset: 1 },
     ],
     { duration: GLOW_DURATION_MS, easing: 'ease-out', fill: 'none' }
   );

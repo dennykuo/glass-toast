@@ -42,14 +42,15 @@
     padding-right: max(1rem, env(safe-area-inset-right));
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
     padding-left: max(1rem, env(safe-area-inset-left));
-    overflow: auto;
-    scrollbar-width: none;
     /* 在一般頁面蓋過宿主的 overlay；原生 modal 屬於瀏覽器 top layer。 */
     z-index: 2147483647;
     pointer-events: none;
 }
 
+/* 只在真的溢位時才捲動：overflow 會把超出內距的光暈與陰影切成方框。 */
 .glass-toast-container[data-scrollable] {
+    overflow: auto;
+    scrollbar-width: none;
     pointer-events: auto;
 }
 
